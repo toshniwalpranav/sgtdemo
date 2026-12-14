@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Website Demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f8f1e9;color:#1f1a1a}
+#top{height:56px;display:flex;align-items:center;gap:16px;padding:0 20px;background:#fff;border-bottom:3px solid #e11d2a;font-weight:700}
+#top span{color:#e11d2a}
+#builder{display:grid;grid-template-columns:320px 1fr;height:100vh}
+aside{background:#fff;padding:20px;overflow:auto}
+aside h1{font-size:20px;margin:0 0 14px}
+aside label{display:block;font-size:13px;font-weight:600;margin-top:10px}
+aside input,aside textarea,aside select{width:100%;margin-top:4px;padding:9px;font:inherit;border:1px solid #c5ccda;border-radius:8px}
+aside summary{font-weight:700;margin-top:14px;cursor:pointer}
+.act{width:100%;margin-top:12px;padding:12px;font:inherit;font-weight:700;border:0;border-radius:8px;background:#e11d2a;color:#fff;cursor:pointer}
+#msg{font-size:13px;word-break:break-all}
+main{padding:18px;overflow:auto}
+#preview{border-radius:14px;overflow:clip}
+#template{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#template button{border:2px solid #dde2ec;border-radius:10px;background:#fff;padding:6px;font:inherit;font-size:13px;cursor:pointer}
+#template button[aria-pressed=true]{border-color:#141a2b;font-weight:700}
+.row{border:1px solid #dde2ec;border-radius:10px;padding:8px;margin-top:8px}
+aside .row button,aside .add{margin-top:6px;border:1px dashed #8b96ab;background:#fff;border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer}
+.row img{display:block;max-width:100%;max-height:80px;margin-top:6px}
+#template i{display:block;height:40px;border-radius:6px;margin-bottom:4px}
+@media(max-width:760px){#builder{display:block;height:auto}}
+#builder[hidden],#lead[hidden]{display:none}
+#lead{max-width:440px;margin:30px auto;background:#fff;padding:24px;border-radius:14px}
+#lead label{display:block;font-size:14px;font-weight:600;margin-top:12px}
+#lead input:not([type=checkbox]),#lead textarea{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;border:1px solid #c5ccda;border-radius:8px}
+#status a{font-weight:700;word-break:break-all}
+</style>
+<style id="siteCss"></style>
+<link id="font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&family=Sora:wght@700&display=swap">
+</head>
+<body>
+<div id="builder">
+  <aside>
+    <h1>Create your free website</h1>
+    <p><b>Choose a template</b></p>
+    <div id="template"></div>
+    <div id="fields"></div>
+    <button class="act" id="publish">Publish my website</button>
+    <p id="msg" role="status"></p>
+  </aside>
+  <main><div id="preview"></div></main>
+</div>
+<div id="lead" hidden>
+  <h2>Your details</h2>
+  <form id="details">
+    <label>Full name <input name="name" autocomplete="name" required maxlength="100"></label>
+    <label>Email address <input name="email" type="email" autocomplete="email" required maxlength="150"></label>
+    <label>Contact number <input name="phone" type="tel" autocomplete="tel" required maxlength="20" pattern="[+]?[0-9 ]{7,19}"></label>
+    <label>Business name <input name="business_name" autocomplete="organization" required maxlength="150"></label>
+    <label>Address <textarea name="address" required maxlength="500"></textarea></label>
+    <label>Business details <textarea name="business_details" required maxlength="2000"></textarea></label>
+    <label>About the website you want <textarea name="website_details" required maxlength="3000"></textarea></label>
+    <label><input type="checkbox" required> I agree that Shree Gajanan Technology may store these details and contact me.</label>
+    <button class="act" id="saveBtn">Save</button>
+  </form>
+  <p id="status" role="status"></p>
+  <button class="act" id="back">Back to editing</button>
+</div>
+<script type="module">
+import { css, siteHtml } from "./render.js";
+const pages = {
+  home:{logo:"Company logo", name:"Website name", title:"Main heading", intro:"Introduction", stats:"Highlights"},
+  about:{aboutTitle:"Heading", about:"About text", why:"Why choose us"},
+  services:{servicesTitle:"Heading", list:"Our services", faq:"Question? Answer"},
+  gallery:{galleryTitle:"Heading", photos:"Work and photos"},
+  contact:{contactTitle:"Heading", contact:"Phone, email and address", hours:"Working hours"}
+};
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const make = (name,title,intro,about,list,photos,contact) => ({name,title,intro,aboutTitle:"About us",about,servicesTitle:"What we offer",list,galleryTitle:"Our work",photos,contactTitle:"Get in touch",contact});
+const templates = {
+  business: make("Your Company","Reliable service for your business","Tell visitors what you do and why they should call you.","Write about your company, team and experience.","Consulting: Advice that fits your needs\nInstallation: Quick and careful setup\nSupport: Help when you need it","Office\nTeam\nProject site","Phone: 00000 00000\nEmail: hello@example.com"),
+  shop: make("Your Shop","Fresh items at fair prices","Tell customers what you sell.","Write about your shop and opening hours.","Product one: Short detail\nProduct two: Short detail\nProduct three: Short detail","New arrivals\nBest sellers\nOur store","Phone: 00000 00000\nAddress: Your street, your city"),
+  portfolio: make("Your Name","I design and build useful things","Say who you are in one or two lines.","Write about your skills and experience.","Design: Clear and simple layouts\nDevelopment: Fast working websites\nMaintenance: Updates and fixes","Project one\nProject two\nProject three","Email: you@example.com")
+};
+templates.restaurant = make("Your Restaurant","Food made fresh every day","Tell guests about your food and your place.","Write your story, your chef and your speciality.","Lunch: Daily thali and combos\nDinner: Family dining\nCatering: Food for your events","Dining area\nSignature dish\nKitchen","Phone: 00000 00000\nAddress: Your street, your city");
+templates.clinic = make("Your Clinic","Caring for your family’s health","Tell patients how you help and how to book a visit.","Write about your doctors and facilities.","Consultation: Meet our doctor\nHealth checkup: Regular screening\nVaccination: For all ages","Reception\nConsulting room\nOur team","Phone: 00000 00000\nAddress: Your street, your city");
+templates.school = make("Your Institute","Learn skills that matter","Tell students about your courses.","Write about your teachers and teaching method.","Computer basics: For beginners\nProgramming: Build real projects\nSpoken English: Speak with confidence","Classroom\nComputer lab\nAnnual day","Phone: 00000 00000\nEmail: admissions@example.com");
+for (const t of Object.values(templates)) Object.assign(t, {
+  stats:"Friendly team\nQuick response\nFair prices",
+  why:"Experience: Write what you know best\nQuality: Explain how you check your work\nSupport: Say how you help after the sale",
+  faq:"How do I contact you? Use the details on the Contact page.\nWhat are your charges? Call us for a quote.",
+  hours:"Monday to Saturday: 10:00 AM to 7:00 PM\nSunday: Closed"
+});
+for (const t of Object.values(templates)) { t.logo = ""; t.photos = lines0(t.photos).map(c => ({cap:c, img:""})); }
+function lines0(s){ return String(s).split("\n"); }
+const $ = id => document.getElementById(id);
+let type = "business", data = structuredClone(templates.business);
+const current = () => $("preview").firstElementChild?.dataset.page || "home";
+const render = (page = current()) => $("preview").innerHTML = siteHtml(data, type, page);
+
+function el(tag, props = {}){ return Object.assign(document.createElement(tag), props); }
+function shrink(file, max, kind, done){
+  const img = new Image();
+  img.onload = () => {
+    const r = Math.min(1, max / Math.max(img.width, img.height));
+    const c = el("canvas", {width:Math.round(img.width*r), height:Math.round(img.height*r)});
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    done(c.toDataURL(kind, 0.8));
+  };
+  img.onerror = () => $("msg").textContent = "That file could not be opened. Choose a JPG or PNG image.";
+  img.src = URL.createObjectURL(file);
+}
+const picker = (max, kind, done) => el("input", {type:"file", accept:"image/*", onchange:e => e.target.files[0] && shrink(e.target.files[0], max, kind, done)});
+
+function field(page, key, text){
+  const box = el("div");
+  const show = () => render(page);
+  const input = (value, hint, set) => el(["intro","about","contact","hours"].includes(key) ? "textarea" : "input",
+    {value, placeholder:hint, onfocus:show, oninput:e => { set(e.target.value); show(); }});
+  const draw = () => {
+    box.innerHTML = "";
+    box.append(el("label", {textContent:text}));
+    if (key === "logo"){
+      box.append(picker(240, "image/png", v => { data.logo = v; draw(); show(); }));
+      if (data.logo) box.append(el("img", {src:data.logo, height:50}), el("button", {className:"add", textContent:"Remove logo", onclick:() => { data.logo = ""; draw(); show(); }}));
+    } else if (["list","why","faq","stats","photos"].includes(key)){
+      const isPhoto = key === "photos", pair = key === "list" || key === "why";
+      const rows = isPhoto ? data.photos : String(data[key]).split("\n");
+      const store = () => { if (!isPhoto) data[key] = rows.join("\n"); };
+      rows.forEach((value, i) => {
+        const row = el("div", {className:"row"});
+        if (isPhoto){
+          row.append(input(value.cap, "Caption", v => value.cap = v), picker(900, "image/jpeg", v => { value.img = v; draw(); show(); }));
+          if (value.img) row.append(el("img", {src:value.img}));
+        } else if (pair){
+          let [h, ...r] = value.split(":"), d = r.join(":").trim();
+          const join = () => { rows[i] = h || d ? `${h}: ${d}` : ""; store(); };
+          row.append(input(h, "Title", v => { h = v; join(); }), input(d, "Detail", v => { d = v; join(); }));
+        } else row.append(input(value, text, v => { rows[i] = v; store(); }));
+        row.append(el("button", {textContent:"Remove", onclick:() => { rows.splice(i, 1); store(); draw(); show(); }}));
+        box.append(row);
+      });
+      box.append(el("button", {className:"add", textContent:isPhoto ? "+ Add photo" : "+ Add more", onclick:() => { rows.push(isPhoto ? {cap:"New work", img:""} : ""); store(); draw(); show(); }}));
+    } else box.append(input(data[key], "", v => data[key] = v));
+    if (/title$/i.test(key)){
+      const sel = el("select", {onfocus:show, onchange:e => { data[key + "Align"] = e.target.value; show(); }});
+      sel.setAttribute("aria-label", text + " position");
+      for (const [v, t] of [["","Template default"],["left","Left"],["center","Middle"],["right","Right"]]) sel.add(new Option("Position: " + t, v));
+      sel.value = data[key + "Align"] || "";
+      box.append(sel);
+    }
+  };
+  draw();
+  return box;
+}
+function buildFields(){
+  $("fields").innerHTML = "";
+  for (const page in pages){
+    const group = document.createElement("details");
+    group.innerHTML = `<summary>${cap(page)} page</summary>`;
+    group.open = page === "home";
+    for (const key in pages[page]) group.appendChild(field(page, key, pages[page][key]));
+    $("fields").appendChild(group);
+  }
+}
+function pick(next){
+  const edited = Object.fromEntries(Object.entries(data).filter(([k,v]) => JSON.stringify(v) !== JSON.stringify(templates[type][k])));
+  type = next; data = {...structuredClone(templates[type]), ...edited};
+  buildFields(); buildChoices(); render("home");
+}
+function buildChoices(){
+  $("template").innerHTML = "";
+  for (const key in templates){
+    const b = document.createElement("button");
+    b.setAttribute("aria-pressed", key === type);
+    b.innerHTML = `<i class="${key}" style="background:linear-gradient(90deg,var(--ink) 55%,var(--main) 55%)"></i>${cap(key)}`;
+    b.onclick = () => pick(key);
+    $("template").appendChild(b);
+  }
+}
+
+const say = t => $("status").textContent = t;
+$("publish").onclick = () => { $("builder").hidden = true; $("lead").hidden = false; say(""); scrollTo(0,0); };
+$("back").onclick = () => { $("lead").hidden = true; $("builder").hidden = false; };
+$("details").onsubmit = async e => {
+  e.preventDefault();
+  const body = JSON.stringify({info:Object.fromEntries(new FormData(e.target)), type, data});
+  if (new Blob([body]).size > 4000000) return say("Your photos are too large. Remove a few and try again.");
+  $("saveBtn").disabled = true;
+  say("Publishing your website...");
+  try {
+    const res = await fetch("/api/sites", {method:"POST", headers:{"Content-Type":"application/json"}, body});
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error);
+    const link = location.origin + out.path;
+    say("Your website is live: ");
+    $("status").append(el("a", {href:link, textContent:link, target:"_blank"}));
+  } catch (err) {
+    say(err.message || "Could not publish. Please try again.");
+  }
+  $("saveBtn").disabled = false;
+};
+
+$("siteCss").textContent = css;
+buildFields(); buildChoices(); render("home");
+</script>
+</body>
+</html>
